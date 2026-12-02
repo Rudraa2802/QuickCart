@@ -1,0 +1,40 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: quickcart-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:////app/data/quickcart.db
+    volumes:
+      - quickcart_data:/app/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  frontend:
+    image: python:3.11-slim
+    container_name: quickcart-frontend
+    working_dir: /srv/frontend
+    command: ["python", "-m", "http.server", "3000", "--bind", "0.0.0.0"]
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/srv/frontend:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  quickcart_data:

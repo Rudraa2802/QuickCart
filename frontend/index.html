@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QuickCart Storefront</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-slate-50 text-slate-900">
+    <header class="border-b border-slate-200 bg-white">
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900">QuickCart</h1>
+          <p class="text-sm text-slate-500">
+            Fetching real products from
+            <code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs">http://localhost:8000/products</code>
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            id="rate-badge"
+            class="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700"
+          >
+            1 USD = ₹84.00
+          </span>
+          <span
+            id="api-status"
+            class="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700"
+          >
+            Checking API...
+          </span>
+          <button
+            id="open-create-modal-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
+          >
+            <span>+ Create Product</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-5xl space-y-6 px-6 py-8">
+      <!-- Feedback Banner (green on success, red on error/out-of-stock) -->
+      <div id="status-banner" role="alert" class="hidden rounded-lg border px-4 py-3 text-sm font-medium"></div>
+
+      <!-- Search, Backend Filters & Product Cards -->
+      <section class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div>
+              <h2 class="text-lg font-semibold text-slate-900">Products</h2>
+              <p id="product-count" class="text-xs text-slate-500">Loading products...</p>
+            </div>
+            <!-- Global API Loading Spinner -->
+            <div id="global-spinner" class="hidden items-center gap-2 text-xs font-medium text-indigo-600">
+              <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+              </svg>
+              <span>Syncing with API...</span>
+            </div>
+          </div>
+
+          <form id="filter-form" class="flex flex-wrap items-center gap-2">
+            <input
+              id="filter-min-price"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="Min USD"
+              class="w-28 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
+            />
+            <input
+              id="filter-category"
+              type="text"
+              placeholder="API Category"
+              class="w-36 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
+            />
+            <button
+              type="submit"
+              class="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800"
+            >
+              Apply
+            </button>
+            <button
+              type="button"
+              id="reset-filter-btn"
+              class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Reset
+            </button>
+          </form>
+        </div>
+
+        <!-- Live Search Bar -->
+        <div>
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Search products by title or category as you type..."
+            class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm shadow-sm focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <div id="products-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+      </section>
+    </main>
+
+    <!-- Create Product Modal -->
+    <div
+      id="create-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-modal-title"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+    >
+      <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 id="create-modal-title" class="text-lg font-semibold text-slate-900">Create Product</h2>
+          <button
+            id="close-create-modal-btn"
+            type="button"
+            aria-label="Close modal"
+            class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div id="modal-error" class="mb-4 hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"></div>
+
+        <form id="create-product-form" class="space-y-4">
+          <div>
+            <label for="new-title" class="mb-1 block text-xs font-medium text-slate-700">Title</label>
+            <input
+              id="new-title"
+              type="text"
+              required
+              placeholder="e.g. Mechanical Keyboard"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="new-price" class="mb-1 block text-xs font-medium text-slate-700">Price (USD $)</label>
+              <input
+                id="new-price"
+                type="number"
+                step="0.01"
+                required
+                placeholder="79.99"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="new-stock" class="mb-1 block text-xs font-medium text-slate-700">Stock</label>
+              <input
+                id="new-stock"
+                type="number"
+                min="0"
+                required
+                placeholder="10"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="new-category" class="mb-1 block text-xs font-medium text-slate-700">Category</label>
+            <input
+              id="new-category"
+              type="text"
+              value="Electronics"
+              required
+              placeholder="Electronics"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button
+              id="cancel-create-modal-btn"
+              type="button"
+              class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Cancel
+            </button>
+            <button
+              id="create-submit-btn"
+              type="submit"
+              class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+            >
+              <svg id="create-spinner" class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+              </svg>
+              <span id="create-submit-label">Create Product</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

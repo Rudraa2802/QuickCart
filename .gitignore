@@ -1,0 +1,19 @@
+# Python & caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments & standalone Day1 repo (has its own .git at Day1/venv/.git)
+Day1/
+.venv/
+**/Lib/
+**/Scripts/
+**/Include/
+pyvenv.cfg
+
+# Local databases & secrets
+*.db
+.env

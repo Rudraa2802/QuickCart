@@ -1,0 +1,13 @@
+Day1/
+Day2/
+frontend/
+tests/
+.git/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+*.db
+.env
+venv/
+.venv/
